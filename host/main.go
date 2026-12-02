@@ -14,8 +14,8 @@ import (
 	"syscall/js"
 	"time"
 
-	"github.com/0magnet/sh/v3/interp"
 	"github.com/0magnet/websh/web"
+	"mvdan.cc/sh/v3/interp"
 )
 
 func main() {

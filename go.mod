@@ -5,8 +5,7 @@ go 1.27.1
 require (
 	github.com/0magnet/calvin v0.0.1-0.20261125222219-4228c77b6748
 	github.com/0magnet/gio v0.10.4-0.20261021172429-4a8790050951
-	github.com/0magnet/sh/v3 v3.13.2-0.20261024150911-145e01c63128
-	github.com/0magnet/websh v0.0.1-0.20261128195057-47d4c20aba7c
+	github.com/0magnet/websh v0.0.1-0.20261202193304-984105f67b56
 	github.com/0magnet/xterm-go v0.0.1-0.20261123110635-ef9c274ca8f7
 	github.com/coder/websocket v1.8.15
 	github.com/creack/pty v1.1.24
@@ -15,6 +14,7 @@ require (
 	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
+	mvdan.cc/sh/v3 v3.15.0
 )
 
 require (

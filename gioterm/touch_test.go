@@ -34,25 +34,40 @@ func TestTouch(t *testing.T) {
 		want []glterm.MouseEvent
 	}{
 		{"tap", func(tc *touch) []glterm.MouseEvent {
-			tc.event(ev(pointer.Press, 10), t0, 8)
-			return tc.event(ev(pointer.Release, 11), t0.Add(100*time.Millisecond), 8)
+			tc.event(ev(pointer.Press, 10), t0, 8, 16)
+			return tc.event(ev(pointer.Release, 11), t0.Add(100*time.Millisecond), 8, 16)
 		}, []glterm.MouseEvent{{X: 10, Y: 5, Button: left, Action: glterm.Press}, {X: 11, Y: 5, Button: left, Action: glterm.Release}}},
 
 		{"drag selects", func(tc *touch) []glterm.MouseEvent {
-			tc.event(ev(pointer.Press, 10), t0, 8)
-			out := tc.event(ev(pointer.Drag, 13), t0, 8) // within the slop
-			out = append(out, tc.event(ev(pointer.Drag, 40), t0, 8)...)
-			return append(out, tc.event(ev(pointer.Release, 40), t0, 8)...)
+			tc.event(ev(pointer.Press, 10), t0, 8, 16)
+			out := tc.event(ev(pointer.Drag, 13), t0, 8, 16) // within the slop
+			out = append(out, tc.event(ev(pointer.Drag, 40), t0, 8, 16)...)
+			return append(out, tc.event(ev(pointer.Release, 40), t0, 8, 16)...)
 		}, []glterm.MouseEvent{{X: 10, Y: 5, Button: left, Action: glterm.Press}, {X: 40, Y: 5, Action: glterm.Move}, {X: 40, Y: 5, Action: glterm.Move}, {X: 40, Y: 5, Button: left, Action: glterm.Release}}},
 
+		{"vertical drag scrolls a line a row", func(tc *touch) []glterm.MouseEvent {
+			at := func(y float32) pointer.Event {
+				return pointer.Event{Kind: pointer.Drag, Source: pointer.Touch, Position: f32.Pt(10, y)}
+			}
+			tc.event(pointer.Event{Kind: pointer.Press, Source: pointer.Touch, Position: f32.Pt(10, 100)}, t0, 8, 16)
+			out := tc.event(at(105), t0, 8, 16)                // within the slop
+			out = append(out, tc.event(at(140), t0, 8, 16)...) // down two rows: two lines up
+			out = append(out, tc.event(at(110), t0, 8, 16)...) // back up past a row: one line down
+			return append(out, tc.event(pointer.Event{Kind: pointer.Release, Source: pointer.Touch, Position: f32.Pt(10, 110)}, t0, 8, 16)...)
+		}, []glterm.MouseEvent{
+			{X: 10, Y: 140, Button: glterm.WheelUp, Action: glterm.Press, Lines: 1},
+			{X: 10, Y: 140, Button: glterm.WheelUp, Action: glterm.Press, Lines: 1},
+			{X: 10, Y: 110, Button: glterm.WheelDown, Action: glterm.Press, Lines: 1},
+		}},
+
 		{"long press opens the menu and keeps the selection", func(tc *touch) []glterm.MouseEvent {
-			tc.event(ev(pointer.Press, 10), t0, 8)
+			tc.event(ev(pointer.Press, 10), t0, 8, 16)
 			if out := tc.expire(t0.Add(longPress - time.Millisecond)); out != nil {
 				return out
 			}
 			out := tc.expire(t0.Add(longPress))
-			out = append(out, tc.event(ev(pointer.Drag, 50), t0, 8)...)
-			return append(out, tc.event(ev(pointer.Release, 50), t0, 8)...)
+			out = append(out, tc.event(ev(pointer.Drag, 50), t0, 8, 16)...)
+			return append(out, tc.event(ev(pointer.Release, 50), t0, 8, 16)...)
 		}, []glterm.MouseEvent{{X: 10, Y: 5, Button: right, Action: glterm.Press}}},
 	}
 	for _, tt := range tests {
@@ -73,11 +88,11 @@ func TestPinch(t *testing.T) {
 	t0 := time.Unix(0, 0)
 
 	// One finger starts a selection; the pinch leaves it alone.
-	tc.event(ev(pointer.Press, 1, 100), t0, 8)
+	tc.event(ev(pointer.Press, 1, 100), t0, 8, 16)
 	if p.event(ev(pointer.Press, 1, 100), &zoom) {
 		t.Fatal("one finger was taken for a pinch")
 	}
-	tc.event(ev(pointer.Drag, 1, 140), t0, 8)
+	tc.event(ev(pointer.Drag, 1, 140), t0, 8, 16)
 
 	// A second finger makes it a pinch, and the selection is let go.
 	if !p.event(ev(pointer.Press, 2, 200), &zoom) {

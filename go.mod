@@ -5,9 +5,9 @@ go 1.27.1
 require (
 	github.com/0magnet/calvin v0.0.1-0.20261202204712-d5f13fc85265
 	github.com/0magnet/gio v0.10.4-0.20261203013734-24e1be878dbc
-	github.com/0magnet/websh v0.0.1-0.20261205144234-3673f69c6ff5
+	github.com/0magnet/websh v0.0.1-0.20261207171757-eb7d5bfc16e2
 	github.com/0magnet/xterm-go v0.0.1-0.20261204230106-4893855c23a6
-	github.com/coder/websocket v1.8.15
+	github.com/coder/websocket v1.8.16
 	github.com/creack/pty v1.1.24
 	github.com/jezek/xgb v1.3.1
 	github.com/spf13/cobra v1.10.2
@@ -37,7 +37,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/u-root/u-root v0.16.1-0.20261202061034-b65ce18830e6 // indirect
-	golang.org/x/exp/shiny v0.0.0-20261204235906-32bfc6760be1 // indirect
+	golang.org/x/exp/shiny v0.0.0-20261206190424-7640f1e0f9bf // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 )

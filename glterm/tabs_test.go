@@ -89,11 +89,17 @@ func TestTabsShortcut(t *testing.T) {
 func TestLayoutStrip(t *testing.T) {
 	ts := named("sh", "skywire visor")
 	s := LayoutStrip(ts.Labels(), 10, 1000, 20)
-	if got := s.Tabs[0]; got != image.Rect(0, 0, 60, 20) {
-		t.Fatalf("first label %v", got)
+	if got := s.Tabs[0]; got != image.Rect(0, 0, 80, 20) {
+		t.Fatalf("first tab %v", got)
 	}
-	if i, plus := s.Hit(65); i != 1 || plus {
-		t.Fatalf("x 65 hits %d %v, want tab 1", i, plus)
+	if got := s.Close[0]; got != image.Rect(60, 0, 80, 20) {
+		t.Fatalf("first close button %v", got)
+	}
+	if i, plus := s.Hit(85); i != 1 || plus {
+		t.Fatalf("x 85 hits %d %v, want tab 1", i, plus)
+	}
+	if s.HitClose(65) != 0 || s.HitClose(55) != -1 {
+		t.Fatal("the first tab's close button is not where it is drawn")
 	}
 	if _, plus := s.Hit(s.Plus.Min.X + 1); !plus {
 		t.Fatal("the new tab button is not hit")

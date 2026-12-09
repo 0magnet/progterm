@@ -4,7 +4,7 @@ go 1.27.1
 
 require (
 	github.com/0magnet/calvin v0.0.1-0.20261202204712-d5f13fc85265
-	github.com/0magnet/gio v0.10.4-0.20261203013734-24e1be878dbc
+	github.com/0magnet/gio v0.10.4-0.20261209181235-8b8315401e74
 	github.com/0magnet/websh v0.0.1-0.20261207172349-7e5bf4611c5a
 	github.com/0magnet/xterm-go v0.0.1-0.20261204230106-4893855c23a6
 	github.com/coder/websocket v1.8.16

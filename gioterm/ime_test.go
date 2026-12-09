@@ -90,3 +90,25 @@ func TestIMEMirrorNewLine(t *testing.T) {
 		t.Fatalf("a long text was kept: %d runes, base %d", len(m.text), m.base)
 	}
 }
+
+// TestIMEMirrorComposingPastBase is a keyboard composing a word whose start
+// was already sent, as a held modifier key leaves it: the start is not sent again.
+func TestIMEMirrorComposingPastBase(t *testing.T) {
+	var m imeMirror
+	m.edit(key.EditEvent{Text: "c"})
+	m.newLine()
+	for _, c := range []struct {
+		end   int
+		text  string
+		erase int
+		typed string
+	}{{1, "cw", 0, "w"}, {2, "cwls", 1, "wls"}} {
+		erase, typed := m.edit(key.EditEvent{Range: key.Range{Start: 0, End: c.end}, Text: c.text})
+		if erase != c.erase || typed != c.typed {
+			t.Fatalf("composing %q: erase %d typed %q, want %d %q", c.text, erase, typed, c.erase, c.typed)
+		}
+	}
+	if string(m.text) != "cwls" {
+		t.Fatalf("mirror has %q", string(m.text))
+	}
+}

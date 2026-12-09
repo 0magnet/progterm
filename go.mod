@@ -3,17 +3,17 @@ module github.com/0magnet/progterm
 go 1.27.1
 
 require (
-	github.com/0magnet/calvin v0.0.1-0.20261202204712-d5f13fc85265
+	github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a
 	github.com/0magnet/gio v0.10.4-0.20261209181235-8b8315401e74
-	github.com/0magnet/websh v0.0.1-0.20261207172349-7e5bf4611c5a
+	github.com/0magnet/websh v0.0.1-0.20261209191220-9558fdb86a16
 	github.com/0magnet/xterm-go v0.0.1-0.20261204230106-4893855c23a6
 	github.com/coder/websocket v1.8.16
 	github.com/creack/pty v1.1.24
 	github.com/jezek/xgb v1.3.1
 	github.com/spf13/cobra v1.10.2
-	golang.org/x/image v0.48.0
-	golang.org/x/sys v0.50.0
-	golang.org/x/term v0.48.0
+	golang.org/x/image v0.49.0
+	golang.org/x/sys v0.51.0
+	golang.org/x/term v0.49.0
 	mvdan.cc/sh/v3 v3.15.0
 )
 
@@ -21,7 +21,7 @@ require (
 	gioui.org/shader v1.0.9 // indirect
 	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992 // indirect
 	github.com/0magnet/bottle v0.0.1-0.20261204170620-754a3da38e36 // indirect
-	github.com/0magnet/winbox-go v0.0.1-0.20261202205908-4ad732ca8e93 // indirect
+	github.com/0magnet/winbox-go v0.0.1-0.20261209190817-762628519ad4 // indirect
 	github.com/benhoyt/goawk v1.32.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
@@ -34,10 +34,10 @@ require (
 	github.com/ivanpirog/coloredcobra v1.0.2-0.20261108023330-9f19e1d2ab67 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/mattn/go-runewidth v0.0.31 // indirect
+	github.com/mattn/go-runewidth v0.0.32 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/u-root/u-root v0.16.1-0.20261202061034-b65ce18830e6 // indirect
 	golang.org/x/exp/shiny v0.0.0-20261206190424-7640f1e0f9bf // indirect
-	golang.org/x/net v0.63.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/net v0.65.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )

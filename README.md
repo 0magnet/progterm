@@ -82,13 +82,41 @@ progterm gio --in-process     # websh in this process, one per tab
 
 The same shell on a pty, in a window [Gio](https://gioui.org) draws instead of a page: [xterm-go](https://github.com/0magnet/xterm-go)'s terminal core (`vt`) fed by the pty, its cells drawn into one image (braille drawn, since fonts often have none). It is the host for where no browser runs, a phone's app first: the terminal (`glterm`) knows nothing of Gio, which is only the window, input, clipboard and on-screen keyboard underneath (`gioterm`).
 
-It draws cells only. A progressive program finds no host to ask and draws as in any terminal, and TUIs (`skywire cli visor hv tui`, live views) work as they do in one. Drag selects (double click a word, triple a line); right click opens Copy, Paste and Select All (Ctrl+Shift+C, V, A); middle click and Shift+Insert paste the last selection; the wheel and Shift+PageUp/Down scroll back. A program that asks for the mouse gets it; Shift takes it back for selecting. It needs cgo, and X11 or Wayland.
+It draws cells, and an in-process program can draw images on its tab (below). A progressive program finds no host to ask and draws as in any terminal, and TUIs (`skywire cli visor hv tui`, live views) work as they do in one. Drag selects (double click a word, triple a line); right click opens Copy, Paste and Select All (Ctrl+Shift+C, V, A); middle click and Shift+Insert paste the last selection; the wheel and Shift+PageUp/Down scroll back. A program that asks for the mouse gets it; Shift takes it back for selecting. It needs cgo, and X11 or Wayland.
 
 The font is `--font "Family Size"`, found with fontconfig (`fc-match`) in its regular, bold, italic and bold italic styles, a missing style drawn with the regular one. Without `--font` it is the desktop terminal's: xfce4-terminal's when it has its own, then GNOME's monospace font, then fontconfig's `monospace`. Go Mono is built in and is used where none of that works. The size is in points at the screen's DPI (`Xft.dpi` on X11), so 10 is the size it is in other terminals. The window opens 100 by 30 cells of that font, fewer where the screen has no room for them.
 
 Shells open as tabs in one window, as in the browser desk. Ctrl+Shift+T or the `+` opens one, Ctrl+Shift+W, its red x or a middle click on its tab closes it, and a tab goes when its program exits; the window closes with the last. Closing a tab or the window while a program still runs in it asks first: Enter or y closes, Escape or n keeps it. Click a tab, use Ctrl+Tab and Ctrl+Shift+Tab or Ctrl+PageDown and PageUp, or Alt+1 to Alt+9 to change tabs. A program embedding gioterm or x11term opens more at the start with `Options.Tabs`, each running its own command.
 
 `progterm gio --in-process` runs websh in the window's own process, one per tab, each on a pty the process opens itself (`glterm.StartFunc`). It is the shape of an app with no shell binary to start, as on Android, where an app may open ptys but not run files it wrote. The kernel signals no one for Ctrl+C on such a pty, so the window reads the pty's settings and, while they say the kernel would (ISIG on, as while a command runs), passes Ctrl+C and Ctrl+\ to that tab's websh as signals (`console.Options.Signals`). At a prompt or in a full-screen program they stay keys.
+
+### Drawing on a tab: `glterm.TabSurface`
+
+Cells are what a tab draws, except while a program running in the window's own process takes the tab over. `glterm.TabSurfaceOpen(tty)` finds the tab by the pty the program was handed, or a copy of it such as websh's `shell.Shell.TTY`, and fails with `ErrTabSurfaceNone` anywhere else, so the program can draw cells instead. While the surface is open the tab shows the images the program gives `Present`, and the pointer, keys and resizes reach it on `Events()`. `Present` copies only the rectangles it is told changed, and the window then sends only the rows that differ (bands of GPU uploads in gioterm, `PutImage` in x11term), so a frame costs what changed.
+
+Ctrl+C and Ctrl+\ still go to the tab's terminal, so websh interrupts the command as it would any other. The surface closes when the program closes it, when its command ends (the shell's OSC 133 end mark, or its next prompt) and when the tab closes, and the cells and prompt come back. On a phone a tap or a drag on the surface is the pointer, not a selection, and the tab strip still brings up the keyboard.
+
+```go
+ts, err := glterm.TabSurfaceOpen(tty)
+if err != nil {
+	return drawCells(tty)
+}
+defer ts.Close()
+size, scale := ts.Size()
+img := image.NewRGBA(image.Rectangle{Max: size})
+for {
+	select {
+	case <-ctx.Done(): // Ctrl+C
+		return nil
+	case e, ok := <-ts.Events():
+		if !ok {
+			return nil
+		}
+		changed := react(img, e, scale)
+		ts.Present(img, changed)
+	}
+}
+```
 
 ## With no cgo: `progterm x11`
 

@@ -1,0 +1,192 @@
+//go:build linux || darwin || freebsd || netbsd || openbsd || dragonfly
+
+package glterm
+
+import (
+	"errors"
+	"image"
+	"image/color"
+	"os"
+	"testing"
+	"time"
+)
+
+// surfaceProgram runs prog in a session of its own, with a terminal drawing
+// it in a 200 by 100 pixel tab. The program starts once the tab has its size.
+func surfaceProgram(t *testing.T, prog func(tty *os.File, sig <-chan os.Signal) int) *Terminal {
+	t.Helper()
+	g, err := NewGrid(14)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ready := make(chan struct{})
+	s, err := StartFunc(func(tty *os.File, sig <-chan os.Signal) int {
+		<-ready
+		return prog(tty, sig)
+	}, 20, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	term := &Terminal{Sess: s, Grid: g, Scale: 2}
+	term.Resize(200, 100)
+	close(ready)
+	t.Cleanup(func() {
+		s.Close() //nolint:errcheck,gosec
+		waitDone(t, s)
+	})
+	return term
+}
+
+func surfaceWait(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatal("timed out waiting for " + what)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// A program opens its tab's surface by its terminal, draws on it, takes the
+// pointer and keys, and is interrupted by Ctrl+C, after which its command's
+// end mark gives the tab its cells back.
+func TestTabSurface(t *testing.T) {
+	red := color.RGBA{0xff, 0, 0, 0xff}
+	opened := make(chan *TabSurface, 1)
+	events := make(chan TabSurfaceEvent, 16)
+	interrupted := make(chan struct{})
+	term := surfaceProgram(t, func(tty *os.File, sig <-chan os.Signal) int {
+		tty.WriteString("\x1b]133;C\x1b\\") //nolint:errcheck,gosec // a command starts
+		ts, err := TabSurfaceOpen(tty)
+		if err != nil {
+			t.Error(err)
+			return 1
+		}
+		size, scale := ts.Size()
+		if size != image.Pt(200, 100) || scale != 2 {
+			t.Errorf("size %v scale %v", size, scale)
+		}
+		img := image.NewRGBA(image.Rectangle{Max: size})
+		img.SetRGBA(10, 10, red)
+		ts.Present(img, []image.Rectangle{image.Rect(10, 10, 11, 11)})
+		opened <- ts
+		go func() {
+			for e := range ts.Events() {
+				events <- e
+			}
+		}()
+		<-sig
+		close(interrupted)
+		// As a shell unwinding: the terminal drops what is written as it
+		// takes the Ctrl+C, unread, which the end mark must come after.
+		time.Sleep(50 * time.Millisecond)
+		tty.WriteString("\x1b]133;D;130\x1b\\") //nolint:errcheck,gosec // the command ends
+		<-ts.Done()
+		<-sig // a shell at its prompt, until the tab closes
+		return 0
+	})
+	ts := <-opened
+	surfaceWait(t, "the surface to show", term.SurfaceShown)
+
+	dst := image.NewRGBA(image.Rect(0, 0, 200, 100))
+	term.Draw(dst)
+	if got := dst.RGBAAt(10, 10); got != red {
+		t.Fatalf("drew %v at the presented pixel", got)
+	}
+
+	term.Mouse(MouseEvent{X: 5, Y: 6, Button: ButtonLeft, Action: Press})
+	term.Text("q")
+	term.Resize(300, 120)
+	want := []TabSurfaceEvent{
+		{Kind: TabSurfacePointer, Mouse: MouseEvent{X: 5, Y: 6, Button: ButtonLeft, Action: Press}},
+		{Kind: TabSurfaceKey, Key: KeyEvent{Rune: 'q'}},
+		{Kind: TabSurfaceResize, Size: image.Pt(300, 120), Scale: 2},
+	}
+	for _, w := range want {
+		select {
+		case e := <-events:
+			if e != w {
+				t.Fatalf("event %+v, want %+v", e, w)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("no event, want %+v", w)
+		}
+	}
+
+	term.Key(KeyEvent{Rune: 'c', Mods: Ctrl})
+	select {
+	case <-interrupted:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Ctrl+C on a surface did not interrupt the program")
+	}
+	surfaceWait(t, "the command's end to close the surface", func() bool { return !term.SurfaceShown() })
+	select {
+	case <-ts.Done():
+	default:
+		t.Fatal("the surface closed without its Done")
+	}
+	ts.Present(image.NewRGBA(image.Rect(0, 0, 1, 1)), nil) // after Close, nothing
+}
+
+// A second surface on the same tab waits for the first to close, and a file
+// that is no tab's terminal has none.
+func TestTabSurfaceOpenRefused(t *testing.T) {
+	result := make(chan error, 3)
+	term := surfaceProgram(t, func(tty *os.File, sig <-chan os.Signal) int {
+		ts, err := TabSurfaceOpen(tty)
+		if err != nil {
+			result <- err
+			return 1
+		}
+		_, err = TabSurfaceOpen(tty)
+		result <- err
+		ts.Close()
+		ts.Close()
+		again, err := TabSurfaceOpen(tty)
+		result <- err
+		if again != nil {
+			again.Close()
+		}
+		<-sig
+		return 0
+	})
+	if err := <-result; !errors.Is(err, ErrTabSurfaceTaken) {
+		t.Fatalf("second open: %v", err)
+	}
+	if err := <-result; err != nil {
+		t.Fatalf("open after close: %v", err)
+	}
+	surfaceWait(t, "the surface to close", func() bool { return !term.SurfaceShown() })
+
+	f, err := os.Open(os.DevNull)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close() //nolint:errcheck
+	if _, err := TabSurfaceOpen(f); !errors.Is(err, ErrTabSurfaceNone) {
+		t.Fatalf("open on %s: %v", os.DevNull, err)
+	}
+}
+
+// Closing the tab closes its surface.
+func TestTabSurfaceTabClose(t *testing.T) {
+	opened := make(chan *TabSurface, 1)
+	term := surfaceProgram(t, func(tty *os.File, sig <-chan os.Signal) int {
+		ts, err := TabSurfaceOpen(tty)
+		if err != nil {
+			t.Error(err)
+			return 1
+		}
+		opened <- ts
+		<-sig
+		return 0
+	})
+	ts := <-opened
+	term.Sess.Close() //nolint:errcheck,gosec
+	select {
+	case <-ts.Done():
+	case <-time.After(5 * time.Second):
+		t.Fatal("closing the tab left its surface open")
+	}
+}

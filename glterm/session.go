@@ -38,8 +38,10 @@ type Session struct {
 	commandRunning atomic.Bool
 
 	// OnChange is called, from the reading goroutine, whenever the screen
-	// may have changed.
-	OnChange func()
+	// may have changed. OpenTab sets it under onChangeMu, as the reading
+	// goroutine may already run.
+	OnChange   func()
+	onChangeMu sync.Mutex
 }
 
 // ProgramEndWait is how long a closed session waits for a program run in
@@ -116,9 +118,7 @@ func (s *Session) read() {
 			s.mu.Lock()
 			s.Term.Write(buf[:n])
 			s.mu.Unlock()
-			if s.OnChange != nil {
-				s.OnChange()
-			}
+			s.changed()
 		}
 		if err != nil {
 			if !errors.Is(err, io.EOF) && !errors.Is(err, os.ErrClosed) {
@@ -210,4 +210,21 @@ func (s *Session) Paste(text string) {
 	s.Term.ScrollToBottom()
 	s.Term.Input(text, true)
 	s.mu.Unlock()
+}
+
+// changed calls OnChange, if it is set.
+func (s *Session) changed() {
+	s.onChangeMu.Lock()
+	f := s.OnChange
+	s.onChangeMu.Unlock()
+	if f != nil {
+		f()
+	}
+}
+
+// onChangeSet sets OnChange where the reading goroutine may already run.
+func (s *Session) onChangeSet(f func()) {
+	s.onChangeMu.Lock()
+	s.OnChange = f
+	s.onChangeMu.Unlock()
 }

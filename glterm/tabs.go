@@ -224,7 +224,7 @@ func OpenTab(opt Options, spec Tab, g *Grid, w, h int, clip Clipboard, onChange 
 	}
 	t := &Shown{Term: &Terminal{Sess: s, Grid: g, Clip: clip}, Title: TitleOf(spec, shell)}
 	t.Term.Resize(w, h)
-	s.OnChange = onChange
+	s.onChangeSet(onChange)
 	go func() {
 		<-s.Done()
 		onChange()

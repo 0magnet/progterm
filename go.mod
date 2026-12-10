@@ -5,7 +5,7 @@ go 1.27.1
 require (
 	github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a
 	github.com/0magnet/gio v0.10.4-0.20261209200219-ef9ead51096f
-	github.com/0magnet/websh v0.0.1-0.20261209191220-9558fdb86a16
+	github.com/0magnet/websh v0.0.1-0.20261210210426-6ba74935ca4c
 	github.com/0magnet/xterm-go v0.0.1-0.20261204230106-4893855c23a6
 	github.com/coder/websocket v1.8.16
 	github.com/creack/pty v1.1.24
@@ -20,9 +20,9 @@ require (
 require (
 	gioui.org/shader v1.0.9 // indirect
 	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992 // indirect
-	github.com/0magnet/bottle v0.0.1-0.20261204170620-754a3da38e36 // indirect
-	github.com/0magnet/winbox-go v0.0.1-0.20261209190817-762628519ad4 // indirect
-	github.com/benhoyt/goawk v1.32.0 // indirect
+	github.com/0magnet/bottle v0.0.1-0.20261210171325-9462206cff50 // indirect
+	github.com/0magnet/winbox-go v0.0.1-0.20261209190905-4d4320174f0a // indirect
+	github.com/benhoyt/goawk v1.33.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/fatih/color v1.19.0 // indirect
@@ -37,7 +37,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.32 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/u-root/u-root v0.16.1-0.20261202061034-b65ce18830e6 // indirect
-	golang.org/x/exp/shiny v0.0.0-20261206190424-7640f1e0f9bf // indirect
+	golang.org/x/exp/shiny v0.0.0-20261210151726-b1bff2ab1152 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 )

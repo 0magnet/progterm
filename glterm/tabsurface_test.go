@@ -288,3 +288,47 @@ func TestTabSurfaceStripHidden(t *testing.T) {
 		t.Error("the strip stayed hidden after the surface closed")
 	}
 }
+
+// A surface hears keys let go only once it asks for them.
+func TestTabSurfaceKeyReleases(t *testing.T) {
+	opened := make(chan *TabSurface, 1)
+	events := make(chan TabSurfaceEvent, 8)
+	stop := make(chan struct{})
+	term := surfaceProgram(t, func(tty *os.File, _ <-chan os.Signal) int {
+		ts, err := TabSurfaceOpen(tty)
+		if err != nil {
+			t.Error(err)
+			return 1
+		}
+		opened <- ts
+		go func() {
+			for e := range ts.Events() {
+				events <- e
+			}
+		}()
+		<-stop
+		ts.Close()
+		return 0
+	})
+	ts := <-opened
+	term.KeyRelease(KeyEvent{Rune: 'z'})
+	if term.SurfaceKeyReleases() {
+		t.Error("releases wanted before the surface asked")
+	}
+	ts.KeyReleasesSet(true)
+	if !term.SurfaceKeyReleases() {
+		t.Error("releases not wanted after the surface asked")
+	}
+	term.KeyRelease(KeyEvent{Rune: 'x'})
+	want := TabSurfaceEvent{Kind: TabSurfaceKeyRelease, Key: KeyEvent{Rune: 'x'}}
+	select {
+	case e := <-events:
+		if e != want {
+			t.Errorf("event %+v, want %+v", e, want)
+		}
+	case <-time.After(5 * time.Second):
+		t.Errorf("no event, want %+v", want)
+	}
+	close(stop)
+	surfaceWait(t, "the surface to close", func() bool { return !term.SurfaceShown() })
+}

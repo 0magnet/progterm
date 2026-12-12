@@ -410,6 +410,14 @@ func handle(src input.Source, tag *int, ts *glterm.Tabs, s glterm.Strip, stripH 
 		key.NameF7, key.NameF8, key.NameF9, key.NameF10, key.NameF11, key.NameF12} {
 		filters = append(filters, key.Filter{Focus: tag, Name: n, Optional: key.ModShift | key.ModCtrl | key.ModAlt})
 	}
+	// A surface that holds notes while keys are down hears their releases: the
+	// typing keys taken as key events too, whose presses still come as text.
+	releases := ts.Active().Term.SurfaceKeyReleases()
+	if releases {
+		for _, n := range typingKeyNames {
+			filters = append(filters, key.Filter{Focus: tag, Name: n, Optional: key.ModShift})
+		}
+	}
 	for _, me := range tch.expire(now, rowH, 2*selHandleRadiusDp*max(ts.Scale, 1)) {
 		ts.Active().Term.Mouse(me)
 	}
@@ -449,10 +457,30 @@ func handle(src input.Source, tag *int, ts *glterm.Tabs, s glterm.Strip, stripH 
 		case key.FocusEvent:
 			if !ev.Focus {
 				phone.release()
+				if releases {
+					// Keys held as the window lost the keyboard are let go, so none sticks.
+					for _, n := range typingKeyNames {
+						t.Term.KeyRelease(glterm.KeyEvent{Rune: []rune(strings.ToLower(string(n)))[0]})
+					}
+					for _, k := range []glterm.Key{glterm.KeyUp, glterm.KeyDown, glterm.KeyLeft, glterm.KeyRight} {
+						t.Term.KeyRelease(glterm.KeyEvent{Key: k})
+					}
+				}
 			}
 		case key.Event:
 			if phone.volume(ev) {
 				continue
+			}
+			if releases && ev.State == key.Release {
+				if typingKey(ev.Name) {
+					t.Term.KeyRelease(glterm.KeyEvent{Rune: []rune(strings.ToLower(string(ev.Name)))[0]})
+				} else if ke, ok := termKey(ev); ok {
+					t.Term.KeyRelease(ke)
+				}
+				continue
+			}
+			if releases && typingKey(ev.Name) && ev.Modifiers&^key.ModShift == 0 {
+				continue // its press comes as text
 			}
 			if ev.State != key.Press {
 				continue
@@ -661,4 +689,19 @@ func termMouse(e pointer.Event, held *pointer.Buttons, notchesOnly bool) []glter
 	}
 	*held = e.Buttons
 	return out
+}
+
+// typingKeyNames are the keys that type a letter, a digit, a comma or a
+// period, as Gio names them.
+var typingKeyNames = func() []key.Name {
+	var ns []key.Name
+	for _, r := range "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,." {
+		ns = append(ns, key.Name(string(r)))
+	}
+	return ns
+}()
+
+// typingKey reports whether n is one of typingKeyNames.
+func typingKey(n key.Name) bool {
+	return len(n) == 1 && strings.ContainsAny(string(n), "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789,.")
 }

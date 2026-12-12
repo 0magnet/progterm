@@ -36,6 +36,7 @@ func TestIMEMirror(t *testing.T) {
 	}
 	m.backspace()
 	m.backspace()
+	m.settle()
 	if len(m.text) != 0 {
 		t.Fatalf("backspace left %q", string(m.text))
 	}
@@ -81,6 +82,7 @@ func TestIMEMirrorNewLine(t *testing.T) {
 	m.backspace()
 	m.backspace()
 	m.backspace()
+	m.settle()
 	if string(m.text) != "ls" {
 		t.Fatalf("backspace past the line left %q", string(m.text))
 	}
@@ -110,5 +112,50 @@ func TestIMEMirrorComposingPastBase(t *testing.T) {
 	}
 	if string(m.text) != "cwls" {
 		t.Fatalf("mirror has %q", string(m.text))
+	}
+}
+
+// TestIMEMirrorHeldBackspace is Gboard's held Backspace: the reported text
+// stays as it is while the key repeats, since a restart would end the repeat,
+// and an edit after it lands where the terminal's text ends.
+func TestIMEMirrorHeldBackspace(t *testing.T) {
+	var m imeMirror
+	var out []rune
+	apply := func(start, end int, text string) {
+		erase, typed := m.edit(key.EditEvent{Range: key.Range{Start: start, End: end}, Text: text})
+		out = append(out[:len(out)-erase], []rune(typed)...)
+	}
+	backspace := func() {
+		m.backspace()
+		if len(out) > 0 {
+			out = out[:len(out)-1]
+		}
+	}
+	apply(0, 0, "echo")
+	m.newLine()
+	apply(4, 4, " hello")
+	for range 3 {
+		backspace()
+	}
+	if string(m.text) != "echo hello" {
+		t.Fatalf("backspace changed the reported text to %q", string(m.text))
+	}
+	apply(10, 10, "p") // typed after: Gboard's range counts the erased runes
+	if got := string(out); got != "echo hep" || string(m.text) != got {
+		t.Fatalf("terminal %q, mirror %q, want %q", got, string(m.text), "echo hep")
+	}
+	for range 2 {
+		backspace()
+	}
+	apply(7, 8, "") // the keyboard's own delete erases one more
+	if got := string(out); got != "echo " || string(m.text) != got {
+		t.Fatalf("terminal %q, mirror %q, want %q", got, string(m.text), "echo ")
+	}
+	for range 9 {
+		m.backspace() // past the line's start: the line before is kept
+	}
+	m.newLine()
+	if string(m.text) != "echo" {
+		t.Fatalf("backspace past the line left %q", string(m.text))
 	}
 }

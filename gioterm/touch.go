@@ -183,3 +183,14 @@ func (p *pinch) dist() float32 {
 	d := pts[0].Sub(pts[1])
 	return float32(math.Hypot(float64(d.X), float64(d.Y)))
 }
+
+// keyboardOnPointer reports whether e brings up the on-screen keyboard. A
+// finger on the terminal does only with a tap, as in Termux, so a scroll, a
+// selection or a long press for the menu leaves it down; anything else does
+// with a press.
+func keyboardOnPointer(e pointer.Event, t *touch, onTerminal bool) bool {
+	if e.Source != pointer.Touch || !onTerminal {
+		return e.Kind == pointer.Press
+	}
+	return e.Kind == pointer.Release && t.down
+}

@@ -119,3 +119,47 @@ func TestPinch(t *testing.T) {
 		t.Error("a new touch after the pinch was taken by it")
 	}
 }
+
+// TestKeyboardOnPointer checks that only a tap on the terminal brings up the
+// keyboard, as each event is asked about before the touch takes it.
+func TestKeyboardOnPointer(t *testing.T) {
+	t0 := time.Unix(0, 0)
+	ev := func(k pointer.Kind, x, y float32) pointer.Event {
+		return pointer.Event{Kind: k, Source: pointer.Touch, Position: f32.Pt(x, y)}
+	}
+	shown := func(tc *touch, es ...pointer.Event) (n int) {
+		now := t0
+		for _, e := range es {
+			if keyboardOnPointer(e, tc, true) {
+				n++
+			}
+			now = now.Add(100 * time.Millisecond)
+			tc.expire(now)
+			tc.event(e, now, 8, 16)
+		}
+		return n
+	}
+	if n := shown(&touch{}, ev(pointer.Press, 10, 10), ev(pointer.Release, 11, 10)); n != 1 {
+		t.Errorf("a tap showed the keyboard %d times", n)
+	}
+	if n := shown(&touch{}, ev(pointer.Press, 10, 10), ev(pointer.Drag, 10, 60), ev(pointer.Release, 10, 60)); n != 0 {
+		t.Error("a scroll showed the keyboard")
+	}
+	if n := shown(&touch{}, ev(pointer.Press, 10, 10), ev(pointer.Drag, 60, 12), ev(pointer.Release, 60, 12)); n != 0 {
+		t.Error("a selection showed the keyboard")
+	}
+	long := []pointer.Event{ev(pointer.Press, 10, 10)}
+	for range 6 {
+		long = append(long, ev(pointer.Drag, 10, 10))
+	}
+	if n := shown(&touch{}, append(long, ev(pointer.Release, 10, 10))...); n != 0 {
+		t.Error("a long press showed the keyboard")
+	}
+	if !keyboardOnPointer(ev(pointer.Press, 10, 10), &touch{}, false) {
+		t.Error("a press off the terminal, on the tab strip, did not show the keyboard")
+	}
+	mouse := pointer.Event{Kind: pointer.Press, Source: pointer.Mouse}
+	if !keyboardOnPointer(mouse, &touch{}, true) {
+		t.Error("a mouse press did not show the keyboard")
+	}
+}

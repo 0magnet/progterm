@@ -450,7 +450,7 @@ func handle(src input.Source, tag *int, ts *glterm.Tabs, s glterm.Strip, stripH 
 			if ev.Kind == pointer.Press {
 				src.Execute(key.FocusCmd{Tag: tag})
 			}
-			if ev.Kind == pointer.Press && (!surface || int(ev.Position.Y) < stripH) {
+			if keyboardOnPointer(ev, tch, !surface && int(ev.Position.Y) >= stripH && (keys.size.Y == 0 || int(ev.Position.Y) < keys.top)) && (!surface || int(ev.Position.Y) < stripH) {
 				src.Execute(key.SoftKeyboardCmd{Show: true})
 			}
 			if keys.size.Y > 0 && int(ev.Position.Y) >= keys.top && *held == 0 {

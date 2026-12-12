@@ -171,6 +171,8 @@ func loop(w *app.Window, opt glterm.Options, f glterm.Font, windowCloseRequested
 		// closeForced lets a close the program asked for skip the
 		// confirmation a running program would need.
 		closeForced bool
+		// surfaceDrawn is the surface frame the canvas holds, if any.
+		surfaceDrawn surfaceDrawnFrame
 	)
 	pending := append([]glterm.Tab{{Shell: opt.Shell, Args: opt.Args, Run: opt.Run, RunStream: opt.RunStream}}, opt.Tabs...)
 	defer ts.CloseAll()
@@ -321,12 +323,29 @@ func loop(w *app.Window, opt glterm.Options, f glterm.Font, windowCloseRequested
 
 			if canvas == nil {
 				canvas = image.NewRGBA(image.Rectangle{Max: area})
+				surfaceDrawn = surfaceDrawnFrame{}
 			}
-			ts.Active().Term.Draw(canvas)
-			if c := ts.Confirm; c != nil {
-				glterm.DrawConfirm(canvas, grid, c, glterm.LayoutConfirm(c, grid, area))
+			// A program's surface that has not presented since is not
+			// drawn and compared again, as when only its image or layer moves.
+			term := ts.Active().Term
+			frame, surface := term.SurfaceFrame()
+			kept := surfaceDrawnFrame{term, frame}
+			if surface && ts.Confirm == nil && kept == surfaceDrawn && termBands.h == grid.CellH {
+				termBands.paintKept(gtx.Ops, image.Pt(0, stripH))
+			} else {
+				term.Draw(canvas)
+				if c := ts.Confirm; c != nil {
+					glterm.DrawConfirm(canvas, grid, c, glterm.LayoutConfirm(c, grid, area))
+				}
+				termBands.paint(gtx.Ops, canvas, image.Pt(0, stripH), grid.CellH)
+				surfaceDrawn = surfaceDrawnFrame{}
+				if surface && ts.Confirm == nil {
+					surfaceDrawn = kept
+				}
 			}
-			termBands.paint(gtx.Ops, canvas, image.Pt(0, stripH), grid.CellH)
+			if r, img := term.SurfaceImage(); img != nil && ts.Confirm == nil {
+				surfaceImagePaint(gtx.Ops, r, img, area, stripH)
+			}
 			selHandlesPaint(gtx.Ops, ts.Active().Term, stripH, ts.Scale)
 			layerPaint(gtx, ts.Active().Term.SurfaceLayer(), tag, image.Pt(0, stripH), area)
 			// Over the terminal, which is drawn its old size until a new one holds.

@@ -220,3 +220,41 @@ func TestTabSurfaceLayer(t *testing.T) {
 		t.Error("the layer outlived its surface")
 	}
 }
+
+// An image given to the surface is the terminal's, at its rectangle, while
+// the surface is open, and SurfaceFrame changes with each frame presented.
+func TestTabSurfaceImage(t *testing.T) {
+	opened := make(chan *TabSurface, 1)
+	stop := make(chan struct{})
+	term := surfaceProgram(t, func(tty *os.File, _ <-chan os.Signal) int {
+		ts, err := TabSurfaceOpen(tty)
+		if err != nil {
+			t.Error(err)
+			return 1
+		}
+		opened <- ts
+		<-stop
+		ts.Close()
+		return 0
+	})
+	ts := <-opened
+	f0, ok := term.SurfaceFrame()
+	if !ok {
+		t.Fatal("no surface frame with the surface open")
+	}
+	size, _ := ts.Size()
+	ts.Present(image.NewRGBA(image.Rectangle{Max: size}), nil)
+	if f1, _ := term.SurfaceFrame(); f1 == f0 {
+		t.Error("the surface frame did not change with a frame presented")
+	}
+	r := image.Rect(0, 0, 50, 20)
+	ts.ImageSet(r, "image")
+	if gr, got := term.SurfaceImage(); got != "image" || gr != r {
+		t.Errorf("image %v at %v", got, gr)
+	}
+	close(stop)
+	surfaceWait(t, "the surface to close", func() bool { return !term.SurfaceShown() })
+	if _, got := term.SurfaceImage(); got != nil {
+		t.Error("the image outlived its surface")
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"image/draw"
 	"os"
 	"sync"
+	"sync/atomic"
 	"syscall"
 )
 
@@ -28,6 +29,11 @@ type TabSurface struct {
 	size   image.Point // the tab's area, in device pixels
 	scale  float32
 	layer  any // drawn by the window over the frames (LayerSet)
+	// image is drawn by the window over imageRect of the frames (ImageSet).
+	image     any
+	imageRect image.Rectangle
+	// frames is the surfaceFrames count at its last frame presented.
+	frames uint64
 }
 
 // TabSurfaceEventKind says which of a TabSurfaceEvent's fields is set.
@@ -115,6 +121,7 @@ func (s *Session) surfaceOpen() (*TabSurface, error) {
 		size: s.surfaceSize, scale: s.surfaceScale,
 	}
 	ts.shown = image.NewRGBA(image.Rectangle{Max: ts.size})
+	ts.frames = surfaceFrames.Add(1)
 	s.surface = ts
 	s.changed()
 	return ts, nil
@@ -152,6 +159,7 @@ func (ts *TabSurface) Present(img *image.RGBA, changed []image.Rectangle) {
 	if changed == nil {
 		changed = []image.Rectangle{b}
 	}
+	ts.frames = surfaceFrames.Add(1)
 	for _, r := range changed {
 		r = r.Intersect(b)
 		for y := r.Min.Y; y < r.Max.Y; y++ {
@@ -301,3 +309,46 @@ func (t *Terminal) SurfaceLayer() any {
 	}
 	return nil
 }
+
+// ImageSet has the window draw img over r of the surface's frames, as part
+// of them and under the layer, and draw it again now. A window draws the
+// kinds of image it knows (gioterm: a glimage.Drawer, drawn on the GPU) and
+// leaves others out, as x11term leaves out all. A nil img takes it away.
+func (ts *TabSurface) ImageSet(r image.Rectangle, img any) {
+	ts.mu.Lock()
+	if ts.closed {
+		ts.mu.Unlock()
+		return
+	}
+	ts.imageRect, ts.image = r, img
+	ts.mu.Unlock()
+	ts.sess.changed()
+}
+
+// SurfaceImage is the image over the tab's surface and where it is, or nil.
+func (t *Terminal) SurfaceImage() (image.Rectangle, any) {
+	ts := t.surface()
+	if ts == nil {
+		return image.Rectangle{}, nil
+	}
+	ts.mu.Lock()
+	defer ts.mu.Unlock()
+	return ts.imageRect, ts.image
+}
+
+// SurfaceFrame changes with each frame presented on the tab's surface, so
+// a window can tell the surface is as it last drew it. ok is false with no
+// surface.
+func (t *Terminal) SurfaceFrame() (n uint64, ok bool) {
+	ts := t.surface()
+	if ts == nil {
+		return 0, false
+	}
+	ts.mu.Lock()
+	defer ts.mu.Unlock()
+	return ts.frames, true
+}
+
+// surfaceFrames counts the frames presented on every surface, and the
+// surfaces opened.
+var surfaceFrames atomic.Uint64

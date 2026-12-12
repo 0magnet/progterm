@@ -47,17 +47,3 @@ func (b *bands) paint(ops *op.Ops, img *image.RGBA, at image.Point, h int) {
 		off.Pop()
 	}
 }
-
-// paintKept paints the bands as last painted, at at, for an image that has
-// not changed since: nothing is compared or copied.
-func (b *bands) paintKept(ops *op.Ops, at image.Point) {
-	for i := range b.ops {
-		r := image.Rect(0, i*b.h, b.size.X, min((i+1)*b.h, b.size.Y))
-		off := op.Offset(at.Add(r.Min)).Push(ops)
-		cl := clip.Rect(image.Rectangle{Max: r.Size()}).Push(ops)
-		b.ops[i].Add(ops)
-		paint.PaintOp{}.Add(ops)
-		cl.Pop()
-		off.Pop()
-	}
-}

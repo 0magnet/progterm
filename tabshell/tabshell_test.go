@@ -77,9 +77,10 @@ func TestCtrlCEndsCommand(t *testing.T) {
 	}})
 	waitFor(t, s, "test:")
 	s.Input("hold\r")
-	time.Sleep(100 * time.Millisecond)
-	if !s.Busy() {
-		t.Error("not busy while a command runs")
+	for deadline := time.Now().Add(5 * time.Second); !s.Busy(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("not busy while a command runs")
+		}
 	}
 	s.Input("\x03")
 	select {

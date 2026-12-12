@@ -36,8 +36,11 @@ func TestStartStreamSurface(t *testing.T) {
 		t.Fatal(err)
 	}
 	sf := <-opened
-	if !s.Busy() {
-		t.Error("not busy while a command runs")
+	// The mark is drawn by the reading goroutine, a moment after it is written.
+	for deadline := time.Now().Add(5 * time.Second); !s.Busy(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("not busy while a command runs")
+		}
 	}
 	s.Input("\x03")
 	if got := <-typed; got != "\x03" {

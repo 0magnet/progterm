@@ -328,6 +328,7 @@ func loop(w *app.Window, opt glterm.Options, f glterm.Font, windowCloseRequested
 			}
 			termBands.paint(gtx.Ops, canvas, image.Pt(0, stripH), grid.CellH)
 			selHandlesPaint(gtx.Ops, ts.Active().Term, stripH, ts.Scale)
+			layerPaint(gtx, ts.Active().Term.SurfaceLayer(), tag, image.Pt(0, stripH), area)
 			// Over the terminal, which is drawn its old size until a new one holds.
 			if keysH > 0 {
 				if keysImg == nil || keysImg.Bounds().Size() != keys.size {

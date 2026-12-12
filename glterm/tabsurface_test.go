@@ -190,3 +190,33 @@ func TestTabSurfaceTabClose(t *testing.T) {
 		t.Fatal("closing the tab left its surface open")
 	}
 }
+
+// A layer given to the surface is the terminal's while the surface is open.
+func TestTabSurfaceLayer(t *testing.T) {
+	opened := make(chan *TabSurface, 1)
+	stop := make(chan struct{})
+	term := surfaceProgram(t, func(tty *os.File, _ <-chan os.Signal) int {
+		ts, err := TabSurfaceOpen(tty)
+		if err != nil {
+			t.Error(err)
+			return 1
+		}
+		opened <- ts
+		<-stop
+		ts.Close()
+		return 0
+	})
+	ts := <-opened
+	if term.SurfaceLayer() != nil {
+		t.Error("a layer before any was given")
+	}
+	ts.LayerSet("layer")
+	if got := term.SurfaceLayer(); got != "layer" {
+		t.Errorf("layer %v", got)
+	}
+	close(stop)
+	surfaceWait(t, "the surface to close", func() bool { return !term.SurfaceShown() })
+	if term.SurfaceLayer() != nil {
+		t.Error("the layer outlived its surface")
+	}
+}

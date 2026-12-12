@@ -6,7 +6,7 @@ require (
 	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992
 	github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a
 	github.com/0magnet/gio v0.10.4-0.20261212181245-989c41febdb3
-	github.com/0magnet/websh v0.0.1-0.20261211221204-fb130dd51198
+	github.com/0magnet/websh v0.0.1-0.20261212205740-d6f8a3b33137
 	github.com/0magnet/xterm-go v0.0.1-0.20261204230106-4893855c23a6
 	github.com/coder/websocket v1.8.16
 	github.com/creack/pty v1.1.24
@@ -21,7 +21,7 @@ require (
 require (
 	gioui.org/shader v1.0.9 // indirect
 	github.com/0magnet/bottle v0.0.1-0.20261210171325-9462206cff50 // indirect
-	github.com/0magnet/winbox-go v0.0.1-0.20261209190905-4d4320174f0a // indirect
+	github.com/0magnet/winbox-go v0.0.1-0.20261212205422-d0e02034f264 // indirect
 	github.com/benhoyt/goawk v1.33.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect

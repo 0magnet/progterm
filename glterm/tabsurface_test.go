@@ -248,13 +248,13 @@ func TestTabSurfaceImage(t *testing.T) {
 		t.Error("the surface frame did not change with a frame presented")
 	}
 	r := image.Rect(0, 0, 50, 20)
-	ts.ImageSet(r, "image")
-	if gr, got := term.SurfaceImage(); got != "image" || gr != r {
-		t.Errorf("image %v at %v", got, gr)
+	ts.ImageSet(TabSurfaceImage{At: r, Image: "image", Covers: []image.Rectangle{image.Rect(0, 0, 10, 10)}})
+	if got := term.SurfaceImage(); got.Image != "image" || got.At != r || len(got.Covers) != 1 {
+		t.Errorf("image %+v", got)
 	}
 	close(stop)
 	surfaceWait(t, "the surface to close", func() bool { return !term.SurfaceShown() })
-	if _, got := term.SurfaceImage(); got != nil {
+	if got := term.SurfaceImage(); got.Image != nil {
 		t.Error("the image outlived its surface")
 	}
 }

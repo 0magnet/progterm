@@ -343,8 +343,8 @@ func loop(w *app.Window, opt glterm.Options, f glterm.Font, windowCloseRequested
 					surfaceDrawn = kept
 				}
 			}
-			if r, img := term.SurfaceImage(); img != nil && ts.Confirm == nil {
-				surfaceImagePaint(gtx.Ops, r, img, area, stripH)
+			if img := term.SurfaceImage(); img.Image != nil && ts.Confirm == nil {
+				surfaceImagePaint(gtx.Ops, img, area, stripH)
 			}
 			selHandlesPaint(gtx.Ops, ts.Active().Term, stripH, ts.Scale)
 			layerPaint(gtx, ts.Active().Term.SurfaceLayer(), tag, image.Pt(0, stripH), area)

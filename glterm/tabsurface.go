@@ -29,9 +29,8 @@ type TabSurface struct {
 	size   image.Point // the tab's area, in device pixels
 	scale  float32
 	layer  any // drawn by the window over the frames (LayerSet)
-	// image is drawn by the window over imageRect of the frames (ImageSet).
-	image     any
-	imageRect image.Rectangle
+	// image is drawn by the window over the frames (ImageSet).
+	image TabSurfaceImage
 	// frames is the surfaceFrames count at its last frame presented.
 	frames uint64
 }
@@ -310,30 +309,42 @@ func (t *Terminal) SurfaceLayer() any {
 	return nil
 }
 
-// ImageSet has the window draw img over r of the surface's frames, as part
-// of them and under the layer, and draw it again now. A window draws the
-// kinds of image it knows (gioterm: a glimage.Drawer, drawn on the GPU) and
-// leaves others out, as x11term leaves out all. A nil img takes it away.
-func (ts *TabSurface) ImageSet(r image.Rectangle, img any) {
+// TabSurfaceImage is an image a window draws over a surface's frames, as
+// part of them and under the layer (TabSurface.ImageSet).
+type TabSurfaceImage struct {
+	// At is where the image goes, in the surface's pixels.
+	At image.Rectangle
+	// Image is what to draw. A window draws the kinds it knows (gioterm: a
+	// glimage.Drawer, drawn on the GPU) and leaves others out, as x11term
+	// leaves out all.
+	Image any
+	// Covers are parts of At where the frames stay on top, such as a
+	// window the program draws in them.
+	Covers []image.Rectangle
+}
+
+// ImageSet has the window draw img over the surface's frames, and draw it
+// again now. An img with no Image takes it away.
+func (ts *TabSurface) ImageSet(img TabSurfaceImage) {
 	ts.mu.Lock()
 	if ts.closed {
 		ts.mu.Unlock()
 		return
 	}
-	ts.imageRect, ts.image = r, img
+	ts.image = img
 	ts.mu.Unlock()
 	ts.sess.changed()
 }
 
-// SurfaceImage is the image over the tab's surface and where it is, or nil.
-func (t *Terminal) SurfaceImage() (image.Rectangle, any) {
+// SurfaceImage is the image over the tab's surface, if any.
+func (t *Terminal) SurfaceImage() TabSurfaceImage {
 	ts := t.surface()
 	if ts == nil {
-		return image.Rectangle{}, nil
+		return TabSurfaceImage{}
 	}
 	ts.mu.Lock()
 	defer ts.mu.Unlock()
-	return ts.imageRect, ts.image
+	return ts.image
 }
 
 // SurfaceFrame changes with each frame presented on the tab's surface, so

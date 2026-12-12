@@ -619,7 +619,11 @@ func termMouse(e pointer.Event, held *pointer.Buttons) []glterm.MouseEvent {
 			if e.Scroll.Y < 0 {
 				b = glterm.WheelUp
 			}
-			out = append(out, at(b, glterm.Press))
+			m := at(b, glterm.Press)
+			if m.Scroll = e.Scroll.Y; m.Scroll == 0 {
+				m.Scroll = e.Scroll.X // Shift turns the wheel sideways
+			}
+			out = append(out, m)
 		}
 	}
 	*held = e.Buttons

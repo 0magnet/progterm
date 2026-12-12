@@ -1,0 +1,30 @@
+package gioterm
+
+import (
+	"testing"
+
+	"github.com/0magnet/gio/f32"
+	"github.com/0magnet/gio/io/pointer"
+
+	"github.com/0magnet/progterm/glterm"
+)
+
+// A wheel step says how far it scrolled, so a program can scroll by it
+// rather than by a notch, and which way.
+func TestAWheelStepSaysHowFarItScrolled(t *testing.T) {
+	var held pointer.Buttons
+	for _, c := range []struct {
+		scroll f32.Point
+		button glterm.Button
+		want   float32
+	}{
+		{f32.Pt(0, 37), glterm.WheelDown, 37},
+		{f32.Pt(0, -12), glterm.WheelUp, -12},
+		{f32.Pt(-20, 0), glterm.WheelDown, -20},
+	} {
+		got := termMouse(pointer.Event{Kind: pointer.Scroll, Scroll: c.scroll}, &held)
+		if len(got) != 1 || got[0].Button != c.button || got[0].Scroll != c.want {
+			t.Errorf("a scroll of %v gave %+v, want %v by %v", c.scroll, got, c.button, c.want)
+		}
+	}
+}

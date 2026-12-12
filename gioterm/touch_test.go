@@ -60,15 +60,15 @@ func TestTouch(t *testing.T) {
 			{X: 10, Y: 110, Button: glterm.WheelDown, Action: glterm.Press, Lines: 1},
 		}},
 
-		{"long press opens the menu and keeps the selection", func(tc *touch) []glterm.MouseEvent {
+		{"long press selects the word and opens the menu below it, with no room above", func(tc *touch) []glterm.MouseEvent {
 			tc.event(ev(pointer.Press, 10), t0, 8, 16)
-			if out := tc.expire(t0.Add(longPress - time.Millisecond)); out != nil {
+			if out := tc.expire(t0.Add(longPress-time.Millisecond), 16, 22); out != nil {
 				return out
 			}
-			out := tc.expire(t0.Add(longPress))
+			out := tc.expire(t0.Add(longPress), 16, 22)
 			out = append(out, tc.event(ev(pointer.Drag, 50), t0, 8, 16)...)
 			return append(out, tc.event(ev(pointer.Release, 50), t0, 8, 16)...)
-		}, []glterm.MouseEvent{{X: 10, Y: 5, Button: right, Action: glterm.Press}}},
+		}, []glterm.MouseEvent{{X: 10, Y: 5, Button: left, Action: glterm.Press}, {X: 10, Y: 5, Button: left, Action: glterm.Release}, {X: 10, Y: 5, Button: left, Action: glterm.Press}, {X: 10, Y: 5, Button: left, Action: glterm.Release}, {X: 10, Y: 38, Button: right, Action: glterm.Press}}},
 	}
 	for _, tt := range tests {
 		var tc touch
@@ -134,7 +134,7 @@ func TestKeyboardOnPointer(t *testing.T) {
 				n++
 			}
 			now = now.Add(100 * time.Millisecond)
-			tc.expire(now)
+			tc.expire(now, 16, 22)
 			tc.event(e, now, 8, 16)
 		}
 		return n

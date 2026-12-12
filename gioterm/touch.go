@@ -28,7 +28,8 @@ type touch struct {
 	scroll  bool // the finger is scrolling
 	at      f32.Point
 	since   time.Time
-	scrollY float32 // where the last scroll step was taken
+	scrollY float32       // where the last scroll step was taken
+	sel     selHandleDrag // a selection handle being dragged, kept across touches
 }
 
 // event takes a touch event at now, with slop the distance a finger may
@@ -40,7 +41,7 @@ func (t *touch) event(e pointer.Event, now time.Time, slop, rowH float32) []glte
 	}
 	switch e.Kind {
 	case pointer.Press:
-		*t = touch{down: true, at: e.Position, since: now}
+		*t = touch{down: true, at: e.Position, since: now, sel: t.sel}
 		return nil
 	case pointer.Drag, pointer.Move:
 		if t.menu {
@@ -75,10 +76,10 @@ func (t *touch) event(e pointer.Event, now time.Time, slop, rowH float32) []glte
 			}
 			out = append(out, at(e.Position, glterm.ButtonLeft, glterm.Release))
 		}
-		*t = touch{}
+		*t = touch{sel: t.sel}
 		return out
 	case pointer.Cancel:
-		*t = touch{}
+		*t = touch{sel: t.sel}
 	}
 	return nil
 }
@@ -107,14 +108,30 @@ func abs(v float32) float32 { return float32(math.Abs(float64(v))) }
 // due reports when a held press becomes a long press, if one is waiting.
 func (t *touch) due() (time.Time, bool) { return t.since.Add(longPress), t.down }
 
-// expire opens the menu, by a right press, for a press held still past
-// longPress at now.
-func (t *touch) expire(now time.Time) []glterm.MouseEvent {
+// expire is a press held still past longPress at now. As in Termux it selects
+// the word under the finger, by a double click, and opens the menu by a right
+// press above the word's row, or below its handles where there is no room;
+// rowH is the height of a row and handle that of a handle.
+func (t *touch) expire(now time.Time, rowH, handle float32) []glterm.MouseEvent {
 	if !t.down || now.Before(t.since.Add(longPress)) {
 		return nil
 	}
 	t.down, t.menu = false, true
-	return []glterm.MouseEvent{{X: t.at.X, Y: t.at.Y, Button: glterm.ButtonRight, Action: glterm.Press}}
+	at := func(b glterm.Button, a glterm.Action) glterm.MouseEvent {
+		return glterm.MouseEvent{X: t.at.X, Y: t.at.Y, Button: b, Action: a}
+	}
+	left, right := glterm.ButtonLeft, glterm.ButtonRight
+	out := []glterm.MouseEvent{at(left, glterm.Press), at(left, glterm.Release), at(left, glterm.Press), at(left, glterm.Release)}
+	menu := at(right, glterm.Press)
+	if rowH > 0 {
+		top := float32(int(t.at.Y/rowH)) * rowH
+		// glterm's menu is three rows of 1.5 cells and half a cell.
+		menu.Y = top - 5.5*rowH
+		if menu.Y < 0 {
+			menu.Y = top + rowH + handle
+		}
+	}
+	return append(out, menu)
 }
 
 // abort ends the touch when a second finger makes it a pinch: a selection
@@ -124,7 +141,7 @@ func (t *touch) abort() []glterm.MouseEvent {
 	if t.drag {
 		out = append(out, glterm.MouseEvent{X: t.at.X, Y: t.at.Y, Button: glterm.ButtonLeft, Action: glterm.Release})
 	}
-	*t = touch{}
+	*t = touch{sel: t.sel}
 	return out
 }
 

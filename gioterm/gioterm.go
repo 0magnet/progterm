@@ -1,4 +1,4 @@
-//go:build cgo && unix
+//go:build (cgo && unix) || js
 
 // Package gioterm is glterm's terminal in a Gio window: the same session,
 // grid, selection and menu, with Gio as the platform layer underneath —
@@ -172,7 +172,7 @@ func loop(w *app.Window, opt glterm.Options, f glterm.Font, windowCloseRequested
 		// confirmation a running program would need.
 		closeForced bool
 	)
-	pending := append([]glterm.Tab{{Shell: opt.Shell, Args: opt.Args, Run: opt.Run}}, opt.Tabs...)
+	pending := append([]glterm.Tab{{Shell: opt.Shell, Args: opt.Args, Run: opt.Run, RunStream: opt.RunStream}}, opt.Tabs...)
 	defer ts.CloseAll()
 
 	open := func(spec glterm.Tab, front bool) error {
@@ -278,7 +278,7 @@ func loop(w *app.Window, opt glterm.Options, f glterm.Font, windowCloseRequested
 
 			s := glterm.LayoutStrip(ts.Labels(), grid.CellW, size.X, stripH)
 			newTab := func() {
-				if err := open(glterm.Tab{Run: opt.Run}, true); err != nil {
+				if err := open(glterm.Tab{Run: opt.Run, RunStream: opt.RunStream}, true); err != nil {
 					fmt.Fprintln(os.Stderr, "progterm: tab:", err)
 				}
 			}

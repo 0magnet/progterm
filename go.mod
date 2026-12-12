@@ -3,6 +3,7 @@ module github.com/0magnet/progterm
 go 1.27.1
 
 require (
+	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992
 	github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a
 	github.com/0magnet/gio v0.10.4-0.20261209200219-ef9ead51096f
 	github.com/0magnet/websh v0.0.1-0.20261211221204-fb130dd51198
@@ -19,7 +20,6 @@ require (
 
 require (
 	gioui.org/shader v1.0.9 // indirect
-	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992 // indirect
 	github.com/0magnet/bottle v0.0.1-0.20261210171325-9462206cff50 // indirect
 	github.com/0magnet/winbox-go v0.0.1-0.20261209190905-4d4320174f0a // indirect
 	github.com/benhoyt/goawk v1.33.0 // indirect

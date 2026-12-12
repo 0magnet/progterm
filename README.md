@@ -118,6 +118,16 @@ for {
 }
 ```
 
+### In a browser: `glterm.StartStream` and `tabshell`
+
+A browser has no ptys, so `gioterm.Run` built for js/wasm (Gio's WebGL canvas) runs each tab's program from `Options.RunStream` on a `glterm.TabStream`: what is typed comes out of `Read` as the terminal encodes it, what is written is drawn, and `SurfaceOpen` takes the tab over as `TabSurfaceOpen` does. With nothing in between, the program does its own echo and Ctrl+C. `tabshell.Run` is websh on a TabStream with that line discipline, its files in memory, and the embedder's commands from `Options.Exec`.
+
+```go
+gioterm.Run(glterm.Options{RunStream: func(t *glterm.TabStream, sig <-chan os.Signal) int {
+	return tabshell.Run(t, sig, tabshell.Options{Exec: exec})
+}})
+```
+
 ## With no cgo: `progterm x11`
 
 ```bash

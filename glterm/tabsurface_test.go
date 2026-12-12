@@ -258,3 +258,33 @@ func TestTabSurfaceImage(t *testing.T) {
 		t.Error("the image outlived its surface")
 	}
 }
+
+// A surface that hides the strip has it hidden only while it is open.
+func TestTabSurfaceStripHidden(t *testing.T) {
+	opened := make(chan *TabSurface, 1)
+	stop := make(chan struct{})
+	term := surfaceProgram(t, func(tty *os.File, _ <-chan os.Signal) int {
+		ts, err := TabSurfaceOpen(tty)
+		if err != nil {
+			t.Error(err)
+			return 1
+		}
+		opened <- ts
+		<-stop
+		ts.Close()
+		return 0
+	})
+	ts := <-opened
+	if term.SurfaceStripHidden() {
+		t.Error("the strip hidden before the surface asked")
+	}
+	ts.StripHiddenSet(true)
+	if !term.SurfaceStripHidden() {
+		t.Error("the strip shown after the surface hid it")
+	}
+	close(stop)
+	surfaceWait(t, "the surface to close", func() bool { return !term.SurfaceShown() })
+	if term.SurfaceStripHidden() {
+		t.Error("the strip stayed hidden after the surface closed")
+	}
+}

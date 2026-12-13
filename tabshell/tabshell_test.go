@@ -118,3 +118,13 @@ func TestExit(t *testing.T) {
 		t.Fatal("exit did not end the session")
 	}
 }
+
+// Options.Run runs before anything is typed, shown at the first prompt, and
+// the prompt comes back after it.
+func TestRunFirstLine(t *testing.T) {
+	s := start(t, Options{Host: "test", Run: "echo fir''st"})
+	waitFor(t, s, "echo fir''st")
+	waitFor(t, s, "first")
+	s.Input("echo sec''ond\r")
+	waitFor(t, s, "second")
+}

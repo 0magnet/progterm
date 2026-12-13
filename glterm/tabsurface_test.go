@@ -332,3 +332,40 @@ func TestTabSurfaceKeyReleases(t *testing.T) {
 	close(stop)
 	surfaceWait(t, "the surface to close", func() bool { return !term.SurfaceShown() })
 }
+
+// A command run as the shell starts can open its surface before the window
+// has read the prompt's marks written just ahead of it. Those marks do not
+// close the surface; its command's end mark does.
+func TestTabSurfaceOpenedBeforeThePromptIsRead(t *testing.T) {
+	opened := make(chan *TabSurface, 1)
+	end := make(chan struct{})
+	surfaceProgram(t, func(tty *os.File, sig <-chan os.Signal) int {
+		tty.WriteString("\x1b]133;D;0\x1b\\\x1b]133;A\x1b\\$ \x1b]133;B\x1b\\first\r\n\x1b]133;C\x1b\\") //nolint:errcheck,gosec // a prompt and a command
+		ts, err := TabSurfaceOpen(tty)
+		if err != nil {
+			t.Error(err)
+			return 1
+		}
+		opened <- ts
+		<-end
+		tty.WriteString("\x1b]133;D;0\x1b\\") //nolint:errcheck,gosec // the command ends
+		<-sig
+		return 0
+	})
+	ts := <-opened
+	time.Sleep(200 * time.Millisecond)
+	select {
+	case <-ts.Done():
+		t.Fatal("the prompt's marks closed the surface")
+	default:
+	}
+	close(end)
+	surfaceWait(t, "the end mark to close the surface", func() bool {
+		select {
+		case <-ts.Done():
+			return true
+		default:
+			return false
+		}
+	})
+}

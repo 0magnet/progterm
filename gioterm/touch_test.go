@@ -104,7 +104,7 @@ func TestPinch(t *testing.T) {
 
 	// Fingers twice as far apart, 100 to 200 becoming 100 to 300.
 	p.event(ev(pointer.Drag, 2, 300), &zoom)
-	if zoom < 1.9 || zoom > 2.1 {
+	if zoom < 1.4 || zoom > 1.5 {
 		t.Errorf("fingers twice as far apart gave zoom %v", zoom)
 	}
 

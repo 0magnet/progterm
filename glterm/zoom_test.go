@@ -30,11 +30,19 @@ func TestZoomKey(t *testing.T) {
 }
 
 func TestPinchZoom(t *testing.T) {
-	if got := PinchZoom(1, 100, 200); math.Abs(got-math.Pow(pinchStep, 14)) > 1e-9 {
-		t.Errorf("fingers twice as far apart: zoom %v, want the step nearest 2", got)
+	if got := PinchZoom(1, 100, 200); math.Abs(got-math.Pow(pinchStep, 4)) > 1e-9 {
+		t.Errorf("fingers twice as far apart: zoom %v, want the step nearest the square root of 2", got)
 	}
-	if got := PinchZoom(1, 100, 102); got != 1 {
-		t.Errorf("a 2%% pinch moved the zoom to %v, under half a step", got)
+	for _, d := range []float32{91, 95, 105, 109} {
+		if got := PinchZoom(1, 100, d); got != 1 {
+			t.Errorf("fingers moved from 100 to %v moved the zoom to %v, under half a step", d, got)
+		}
+	}
+	if got := PinchZoom(1, 100, 112); math.Abs(got-pinchStep) > 1e-9 {
+		t.Errorf("a 12%% spread: zoom %v, want one step %v", got, pinchStep)
+	}
+	if got := PinchZoom(1.1, 100, 100); math.Abs(got-1.1) > 1e-9 {
+		t.Errorf("a pinch that has not moved changed a key zoom of 1.1 to %v", got)
 	}
 	if got := PinchZoom(1, 100, 1); got != MinZoom {
 		t.Errorf("a pinch to nothing: zoom %v, want %v", got, MinZoom)

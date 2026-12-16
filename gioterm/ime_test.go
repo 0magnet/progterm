@@ -159,3 +159,20 @@ func TestIMEMirrorHeldBackspace(t *testing.T) {
 		t.Fatalf("backspace past the line left %q", string(m.text))
 	}
 }
+
+// A keypad key's own text is dropped once, as the surface had the key;
+// other text, and the same text again, is typed.
+func TestIMEKeypadTypedOnce(t *testing.T) {
+	var m imeMirror
+	m.keypadPressed("1")
+	if m.keypadTyped(0, "2") {
+		t.Fatal("text other than the keypad key's was dropped")
+	}
+	m.keypadPressed("1")
+	if !m.keypadTyped(0, "1") {
+		t.Fatal("the keypad key's own text was typed")
+	}
+	if m.keypadTyped(0, "1") {
+		t.Fatal("a second 1 after the keypad key's was dropped")
+	}
+}

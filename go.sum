@@ -9,8 +9,8 @@ github.com/0magnet/bottle v0.0.1-0.20261215212404-2f365bc61770 h1:Qms3Xr45rQjh0A
 github.com/0magnet/bottle v0.0.1-0.20261215212404-2f365bc61770/go.mod h1:02z8sWzqF3QH4SjMxnx5bnysFUqsw9CdUTtIj+CIxkw=
 github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a h1:PQqmLJhqdNtUoPmQIcGsBvRij8mCubbR5Y8CwVsgwG0=
 github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a/go.mod h1:14giSX+Gl0QaGAFGuYXOP4OUufbXkW9CDmZdhKei4rI=
-github.com/0magnet/gio v0.10.4-0.20261212181245-989c41febdb3 h1:AQZQMdQQRdtZEX5+660hsiPBpR2dofv3QV4NO0U5qi4=
-github.com/0magnet/gio v0.10.4-0.20261212181245-989c41febdb3/go.mod h1:s6Jv+G7IJtoOBtTnLLxtwyECQne5UPUCgu194IcM9L4=
+github.com/0magnet/gio v0.10.4-0.20261216200904-fd43ab0aa2af h1:3V/inC/dhpER33Myx8yNUegvMP8tgAd2s4jgPs+Cm6A=
+github.com/0magnet/gio v0.10.4-0.20261216200904-fd43ab0aa2af/go.mod h1:s6Jv+G7IJtoOBtTnLLxtwyECQne5UPUCgu194IcM9L4=
 github.com/0magnet/websh v0.0.1-0.20261216161147-24ac7646353f h1:cLh0JFyQdM8oIBIkZwEuevRswEr/K+1qToJTQ2LQqvM=
 github.com/0magnet/websh v0.0.1-0.20261216161147-24ac7646353f/go.mod h1:XkXZXEH1pQPSJttn2nYETU4QEXbWHiwvougx7D3X/YY=
 github.com/0magnet/winbox-go v0.0.1-0.20261216160759-cd941b4263a3 h1:BcC9ZMBtH4H46mn6AjfyQ1vCoA6XpcvC7G8Ent8t3xo=

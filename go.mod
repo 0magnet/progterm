@@ -5,7 +5,7 @@ go 1.27.1
 require (
 	github.com/0magnet/afero v1.15.1-0.20261003211811-482680d00992
 	github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a
-	github.com/0magnet/gio v0.10.4-0.20261212181245-989c41febdb3
+	github.com/0magnet/gio v0.10.4-0.20261216200904-fd43ab0aa2af
 	github.com/0magnet/websh v0.0.1-0.20261216161147-24ac7646353f
 	github.com/0magnet/xterm-go v0.0.1-0.20261204230106-4893855c23a6
 	github.com/coder/websocket v1.8.16

@@ -36,7 +36,6 @@ func TestIMEMirror(t *testing.T) {
 	}
 	m.backspace()
 	m.backspace()
-	m.settle()
 	if len(m.text) != 0 {
 		t.Fatalf("backspace left %q", string(m.text))
 	}
@@ -82,7 +81,6 @@ func TestIMEMirrorNewLine(t *testing.T) {
 	m.backspace()
 	m.backspace()
 	m.backspace()
-	m.settle()
 	if string(m.text) != "ls" {
 		t.Fatalf("backspace past the line left %q", string(m.text))
 	}
@@ -115,10 +113,37 @@ func TestIMEMirrorComposingPastBase(t *testing.T) {
 	}
 }
 
-// TestIMEMirrorHeldBackspace is Gboard's held Backspace: the reported text
-// stays as it is while the key repeats, since a restart would end the repeat,
-// and an edit after it lands where the terminal's text ends.
-func TestIMEMirrorHeldBackspace(t *testing.T) {
+// TestIMEMirrorComposingWord replays the edits Gio makes of what Chinese
+// keyboards such as Baidu Input send for "clear" after a line: a word
+// composed then committed, and letters replaced by a suggestion.
+func TestIMEMirrorComposingWord(t *testing.T) {
+	type edit struct {
+		start, end int
+		text       string
+	}
+	for name, edits := range map[string][]edit{
+		"composed":  {{2, 2, "c"}, {2, 3, "cl"}, {2, 4, "cle"}, {2, 5, "clea"}, {2, 6, "clear"}, {2, 7, "clear"}},
+		"suggested": {{2, 2, "c"}, {3, 3, "l"}, {2, 4, "clear"}},
+		"retyped":   {{2, 2, "c"}, {3, 3, "l"}, {2, 4, ""}, {2, 2, "clear"}},
+	} {
+		m := imeMirror{text: []rune("ls")}
+		m.newLine()
+		var out []rune
+		for _, e := range edits {
+			erase, typed := m.edit(key.EditEvent{Range: key.Range{Start: e.start, End: e.end}, Text: e.text})
+			out = append(out[:len(out)-erase], []rune(typed)...)
+		}
+		if string(out) != "clear" || string(m.text) != "lsclear" {
+			t.Errorf("%s: terminal %q, mirror %q", name, string(out), string(m.text))
+		}
+	}
+}
+
+// TestIMEMirrorBackspaceThenType is Gboard's Backspace keys, held or tapped,
+// then typing. The reported text loses each erased rune at once, as Gio
+// reports a cut at the caret to the input method without restarting it, and
+// the next key lands where the terminal's text ends.
+func TestIMEMirrorBackspaceThenType(t *testing.T) {
 	var m imeMirror
 	var out []rune
 	apply := func(start, end int, text string) {
@@ -137,26 +162,20 @@ func TestIMEMirrorHeldBackspace(t *testing.T) {
 	for range 3 {
 		backspace()
 	}
-	if string(m.text) != "echo hello" {
-		t.Fatalf("backspace changed the reported text to %q", string(m.text))
+	if string(m.text) != "echo he" {
+		t.Fatalf("backspace reported %q", string(m.text))
 	}
-	apply(10, 10, "p") // typed after: Gboard's range counts the erased runes
+	apply(7, 7, "p")
 	if got := string(out); got != "echo hep" || string(m.text) != got {
-		t.Fatalf("terminal %q, mirror %q, want %q", got, string(m.text), "echo hep")
+		t.Fatalf("terminal %q, mirror %q", got, string(m.text))
 	}
-	for range 2 {
-		backspace()
-	}
-	apply(7, 8, "") // the keyboard's own delete erases one more
-	if got := string(out); got != "echo " || string(m.text) != got {
-		t.Fatalf("terminal %q, mirror %q, want %q", got, string(m.text), "echo ")
-	}
+	apply(7, 8, "") // the keyboard's own delete
 	for range 9 {
-		m.backspace() // past the line's start: the line before is kept
+		backspace() // past the line's start: the line before is kept
 	}
 	m.newLine()
-	if string(m.text) != "echo" {
-		t.Fatalf("backspace past the line left %q", string(m.text))
+	if string(m.text) != "echo" || len(out) != 0 {
+		t.Fatalf("backspace past the line left %q, terminal %q", string(m.text), string(out))
 	}
 }
 

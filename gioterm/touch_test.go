@@ -120,6 +120,104 @@ func TestPinch(t *testing.T) {
 	}
 }
 
+// TestPinchAfterCancel checks that a pinch cut off by a cancel, as Gio sends
+// when the window loses focus for Home, leaves nothing behind. The fingers'
+// releases never come, and the next pinch must scale from its own start.
+func TestPinchAfterCancel(t *testing.T) {
+	ev := func(k pointer.Kind, id pointer.ID, x float32) pointer.Event {
+		return pointer.Event{Kind: k, Source: pointer.Touch, PointerID: id, Position: f32.Pt(x, 50)}
+	}
+	var p pinch
+	var tc touch
+	var sp surfaceTouch
+	zoom := 1.0
+	p.event(ev(pointer.Press, 0, 100), &zoom)
+	p.event(ev(pointer.Press, 1, 200), &zoom)
+	p.event(ev(pointer.Drag, 1, 300), &zoom)
+	before := zoom
+	if before <= 1 {
+		t.Fatalf("the first pinch did not zoom: %v", before)
+	}
+
+	touchCancel(nil, &tc, &p, &sp)
+	if p.on || len(p.at) != 0 || len(p.down) != 0 {
+		t.Fatalf("the cancel left the pinch on %v with fingers %v %v", p.on, p.at, p.down)
+	}
+
+	// Back in the app, one finger drags. It is not a pinch and moves no zoom.
+	if p.event(ev(pointer.Press, 0, 500), &zoom) || p.event(ev(pointer.Drag, 0, 900), &zoom) {
+		t.Fatal("one finger after the cancel was taken for a pinch")
+	}
+	if zoom != before {
+		t.Fatalf("one finger after the cancel changed the zoom from %v to %v", before, zoom)
+	}
+
+	// A fresh pinch starts from its own fingers and the zoom it found.
+	if !p.event(ev(pointer.Press, 1, 1000), &zoom) || zoom != before {
+		t.Fatalf("the fresh pinch's start moved the zoom from %v to %v", before, zoom)
+	}
+	p.event(ev(pointer.Drag, 1, 1000), &zoom)
+	if zoom != before {
+		t.Fatalf("a fresh pinch that has not moved changed the zoom from %v to %v", before, zoom)
+	}
+	p.event(ev(pointer.Drag, 1, 1100), &zoom) // 100 apart becoming 200
+	if want := glterm.PinchZoom(before, 100, 200); zoom != want {
+		t.Errorf("the fresh pinch gave zoom %v, want %v from its own start", zoom, want)
+	}
+}
+
+// TestPinchFingerLiftedElsewhere checks that a finger lifted over the strip or
+// the extra keys, whose release the terminal never sees, is still forgotten.
+func TestPinchFingerLiftedElsewhere(t *testing.T) {
+	ev := func(k pointer.Kind, id pointer.ID, x float32) pointer.Event {
+		return pointer.Event{Kind: k, Source: pointer.Touch, PointerID: id, Position: f32.Pt(x, 50)}
+	}
+	var p pinch
+	zoom := 1.0
+
+	// A finger pressed on the terminal and lifted over the strip.
+	p.event(ev(pointer.Press, 1, 100), &zoom)
+	if p.eventAnywhere(ev(pointer.Release, 1, 100), &zoom) {
+		t.Fatal("a lone finger's release was taken by the pinch")
+	}
+	if p.event(ev(pointer.Press, 0, 300), &zoom) {
+		t.Fatal("the finger lifted over the strip stayed down as a second finger")
+	}
+
+	// A pinch whose fingers both lift over the extra keys ends.
+	p.event(ev(pointer.Press, 1, 400), &zoom)
+	if !p.on {
+		t.Fatal("two fingers were not a pinch")
+	}
+	if !p.eventAnywhere(ev(pointer.Release, 0, 300), &zoom) || !p.eventAnywhere(ev(pointer.Release, 1, 400), &zoom) {
+		t.Fatal("the pinch did not take its fingers' releases off the terminal")
+	}
+	if p.on || len(p.at) != 0 {
+		t.Fatalf("the pinch stayed on %v with fingers %v", p.on, p.at)
+	}
+	if p.event(ev(pointer.Press, 2, 10), &zoom) || zoom != 1 {
+		t.Errorf("a new finger after the pinch was taken by it, zoom %v", zoom)
+	}
+}
+
+// TestPinchDistIsTheFirstTwoFingers checks that a third finger does not pick
+// another pair at random, which made the zoom jump.
+func TestPinchDistIsTheFirstTwoFingers(t *testing.T) {
+	ev := func(id pointer.ID, x float32) pointer.Event {
+		return pointer.Event{Kind: pointer.Press, Source: pointer.Touch, PointerID: id, Position: f32.Pt(x, 0)}
+	}
+	var p pinch
+	zoom := 1.0
+	for i, x := range []float32{100, 200, 900} {
+		p.event(ev(pointer.ID(i), x), &zoom)
+	}
+	for range 20 {
+		if d := p.dist(); d != 100 {
+			t.Fatalf("dist %v, want 100 between the first two fingers", d)
+		}
+	}
+}
+
 // TestKeyboardOnPointer checks that only a tap on the terminal brings up the
 // keyboard, as each event is asked about before the touch takes it.
 func TestKeyboardOnPointer(t *testing.T) {

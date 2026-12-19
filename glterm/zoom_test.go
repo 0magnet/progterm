@@ -44,6 +44,13 @@ func TestPinchZoom(t *testing.T) {
 	if got := PinchZoom(1.1, 100, 100); math.Abs(got-1.1) > 1e-9 {
 		t.Errorf("a pinch that has not moved changed a key zoom of 1.1 to %v", got)
 	}
+	// A pinch at a large zoom moves by the same steps as at 1.
+	big := math.Pow(pinchStep, 10)
+	for d, want := range map[float32]float64{100: big, 109: big, 112: big * pinchStep, 89: big / pinchStep} {
+		if got := PinchZoom(big, 100, d); math.Abs(got-want) > 1e-9 {
+			t.Errorf("from zoom %v, fingers 100 then %v apart: zoom %v, want %v", big, d, got, want)
+		}
+	}
 	if got := PinchZoom(1, 100, 1); got != MinZoom {
 		t.Errorf("a pinch to nothing: zoom %v, want %v", got, MinZoom)
 	}

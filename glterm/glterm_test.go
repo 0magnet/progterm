@@ -108,21 +108,21 @@ func TestSelectionText(t *testing.T) {
 	term.Resize(10, 4)
 	term.WriteString("hello wor\r\nld two\r\nthree")
 	var s Selection
-	s.Start(Pos{0, 6}, ByChar)
+	s.Start(term, Pos{0, 6}, ByChar)
 	s.Extend(Pos{1, 1})
 	if got := s.Text(term); got != "wor\nld" {
 		t.Errorf("drag: %q", got)
 	}
-	s.Start(Pos{1, 4}, ByWord)
+	s.Start(term, Pos{1, 4}, ByWord)
 	if got := s.Text(term); got != "two" {
 		t.Errorf("word: %q", got)
 	}
-	s.Start(Pos{2, 2}, ByLine)
+	s.Start(term, Pos{2, 2}, ByLine)
 	if got := s.Text(term); got != "three" {
 		t.Errorf("line: %q", got)
 	}
-	s.Start(Pos{0, 3}, ByChar)
-	if !s.Empty() || s.Text(term) != "" {
+	s.Start(term, Pos{0, 3}, ByChar)
+	if !s.Empty(term) || s.Text(term) != "" {
 		t.Error("a click alone selected something")
 	}
 }
@@ -133,7 +133,7 @@ func TestSelectionJoinsWrappedLines(t *testing.T) {
 	term.Resize(5, 4)
 	term.WriteString("abcdefgh")
 	var s Selection
-	s.Start(Pos{0, 0}, ByChar)
+	s.Start(term, Pos{0, 0}, ByChar)
 	s.Extend(Pos{1, 2})
 	if got := s.Text(term); got != "abcdefgh" {
 		t.Errorf("got %q", got)

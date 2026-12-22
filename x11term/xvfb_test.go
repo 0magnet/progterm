@@ -274,8 +274,8 @@ func TestXvfb(t *testing.T) {
 	o.press(xkControlL, xkTab)
 	eventually(t, "back to the first tab", func() bool { return on(w, func() int { return w.ts.Cur }) == 0 })
 
-	// A resize reaches the pty.
-	size := []uint32{uint32(40 * w.grid.CellW), uint32(w.stripH + 10*w.grid.CellH)}                             //nolint:gosec // small
+	// A resize reaches the pty, less the scroll bar's column.
+	size := []uint32{uint32(41 * w.grid.CellW), uint32(w.stripH + 10*w.grid.CellH)}                             //nolint:gosec // small
 	xproto.ConfigureWindowChecked(o.c, w.win, xproto.ConfigWindowWidth|xproto.ConfigWindowHeight, size).Check() //nolint:errcheck,gosec // seen below
 	eventually(t, "a resize", func() bool {
 		return on(w, func() bool {

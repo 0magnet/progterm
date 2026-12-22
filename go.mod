@@ -7,7 +7,7 @@ require (
 	github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a
 	github.com/0magnet/gio v0.10.4-0.20261217162117-bc442ee43a8e
 	github.com/0magnet/websh v0.0.1-0.20261221131710-d912aa53ccca
-	github.com/0magnet/xterm-go v0.0.1-0.20261204230106-4893855c23a6
+	github.com/0magnet/xterm-go v0.0.1-0.20261222043653-22ecc3bc25e8
 	github.com/coder/websocket v1.8.17
 	github.com/creack/pty v1.1.24
 	github.com/jezek/xgb v1.3.1

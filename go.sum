@@ -11,10 +11,12 @@ github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a h1:PQqmLJhqdNtUoP
 github.com/0magnet/calvin v0.0.1-0.20261209190639-8ddf7a030c9a/go.mod h1:14giSX+Gl0QaGAFGuYXOP4OUufbXkW9CDmZdhKei4rI=
 github.com/0magnet/gio v0.10.4-0.20261217162117-bc442ee43a8e h1:qSZ9c+M+MRTSTLu+/unxvGL3lVPEKcgfJQuDu/S7Zic=
 github.com/0magnet/gio v0.10.4-0.20261217162117-bc442ee43a8e/go.mod h1:s6Jv+G7IJtoOBtTnLLxtwyECQne5UPUCgu194IcM9L4=
-github.com/0magnet/websh v0.0.1-0.20261223123110-64c73cbb312a h1:bBZHov7uIm0DEam3OMwUe/jenLZnCOy96NdSsj1ImZs=
-github.com/0magnet/websh v0.0.1-0.20261223123110-64c73cbb312a/go.mod h1:9e6iFTjIHPw0H0LcoV/zFyq3C77eXGEDyJYPR4DpPR4=
-github.com/0magnet/winbox-go v0.0.1-0.20261223123002-b48d9e8e1d80 h1:OpCUnUAa0r3vEujL1nDxCjEQmIiCd1Mz7DeTOgYNId0=
-github.com/0magnet/winbox-go v0.0.1-0.20261223123002-b48d9e8e1d80/go.mod h1:uS344BNX1O+Q584I39btush42PpbwgKrP2NA/yfUX3A=
+github.com/0magnet/u-root v0.16.1-0.20261223200536-a9545dcd90f3 h1:HNj6jOTaOPwhdR/m9cLDoylIIhZ9gYXRywaYglV/Nes=
+github.com/0magnet/u-root v0.16.1-0.20261223200536-a9545dcd90f3/go.mod h1:FZYrtihg4FRUt3cOUex0T34tqXu/ZVEVG4Oi8cySh4E=
+github.com/0magnet/websh v0.0.1-0.20261224124238-ac06ddb5dada h1:tOfE3Ncxd/Kxrknr7gXS6ahsldNGz1S4sAUUv2yxqJ8=
+github.com/0magnet/websh v0.0.1-0.20261224124238-ac06ddb5dada/go.mod h1:1J8HopyjbNlB6tCwID09ofG/kdxaBb85acIo5OuYDdc=
+github.com/0magnet/winbox-go v0.0.1-0.20261224123945-d304e6cfedd3 h1:P4K/rCEGQAOXfmsOIQB98KtNi4KcLfkFXPRmM+hNbZU=
+github.com/0magnet/winbox-go v0.0.1-0.20261224123945-d304e6cfedd3/go.mod h1:uS344BNX1O+Q584I39btush42PpbwgKrP2NA/yfUX3A=
 github.com/0magnet/xterm-go v0.0.1-0.20261222043803-6fa4fe1f35f3 h1:rYWWyNnzpY5vmZRrV1EHS2097AysJtxkFoQUk3RljOE=
 github.com/0magnet/xterm-go v0.0.1-0.20261222043803-6fa4fe1f35f3/go.mod h1:W6c6ofSTsxXuQEr1rSZ3qmfOj5a3LGB3uLQBL0/TiKc=
 github.com/benhoyt/goawk v1.34.0 h1:/5iVlJsw7rfNVoJ730QCbxsPgIsrE+FXpSrQAY27anQ=
@@ -76,8 +78,6 @@ github.com/spf13/pflag v1.0.5/go.mod h1:McXfInJRrz4CZXVZOBLb0bTZqETkiAhM9Iw0y3An
 github.com/spf13/pflag v1.0.9/go.mod h1:McXfInJRrz4CZXVZOBLb0bTZqETkiAhM9Iw0y3An2Bg=
 github.com/spf13/pflag v1.1.0 h1:6W6MbVUrnMb8PEhjkqwsVLY7ryuzRfFHF4mQd7L94ag=
 github.com/spf13/pflag v1.1.0/go.mod h1:McXfInJRrz4CZXVZOBLb0bTZqETkiAhM9Iw0y3An2Bg=
-github.com/u-root/u-root v0.16.1-0.20261202061034-b65ce18830e6 h1:QVthpUr7AOQHNs0ZARsfGWKQhfFM9SW7OrL/WXMMtqY=
-github.com/u-root/u-root v0.16.1-0.20261202061034-b65ce18830e6/go.mod h1:JLM8JJfgXmzbVc27gK45EEm2cz46CZwJXDsbX9OzTVw=
 go.yaml.in/yaml/v3 v3.0.4/go.mod h1:DhzuOOF2ATzADvBadXxruRBLzYTpT36CKvDb3+aBEFg=
 golang.org/x/exp v0.0.0-20260410095643-746e56fc9e2f h1:W3F4c+6OLc6H2lb//N1q4WpJkhzJCK5J6kUi1NTVXfM=
 golang.org/x/exp v0.0.0-20260410095643-746e56fc9e2f/go.mod h1:J1xhfL/vlindoeF/aINzNzt2Bket5bjo9sdOYzOsU80=

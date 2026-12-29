@@ -3,6 +3,7 @@
 package glterm
 
 import (
+	"bytes"
 	"errors"
 	"image"
 	"image/color"
@@ -368,4 +369,67 @@ func TestTabSurfaceOpenedBeforeThePromptIsRead(t *testing.T) {
 			return false
 		}
 	})
+}
+
+// SurfaceDrawChanges draws what the frames presented since the last one drawn changed,
+// and leaves to Draw what it cannot know.
+func TestTabSurfaceDrawChanges(t *testing.T) {
+	opened := make(chan *TabSurface, 1)
+	stop := make(chan struct{})
+	term := surfaceProgram(t, func(tty *os.File, _ <-chan os.Signal) int {
+		ts, err := TabSurfaceOpen(tty)
+		if err != nil {
+			t.Error(err)
+			return 1
+		}
+		opened <- ts
+		<-stop
+		ts.Close()
+		return 0
+	})
+	ts := <-opened
+	size, _ := ts.Size()
+	img, dst := image.NewRGBA(image.Rectangle{Max: size}), image.NewRGBA(image.Rectangle{Max: size})
+	ts.Present(img, nil)
+	f, _ := term.SurfaceFrame()
+	if _, _, ok := term.SurfaceDrawChanges(dst, f); ok {
+		t.Error("changes since a frame never drawn")
+	}
+	term.Draw(dst)
+	paint := func(r image.Rectangle, v byte) {
+		for y := r.Min.Y; y < r.Max.Y; y++ {
+			for x := r.Min.X; x < r.Max.X; x++ {
+				img.Pix[img.PixOffset(x, y)] = v
+			}
+		}
+		ts.Present(img, []image.Rectangle{r})
+	}
+	paint(image.Rect(1, 1, 3, 3), 7)
+	paint(image.Rect(4, 2, 9, 5), 8)
+	n, drawn, ok := term.SurfaceDrawChanges(dst, f)
+	if !ok || len(drawn) != 2 || n <= f || !bytes.Equal(dst.Pix, img.Pix) {
+		t.Errorf("frame %d after %d drew %v, %v", n, f, drawn, ok)
+	}
+	for i := range 3 * undrawnMost {
+		paint(image.Rect(i%7, 0, i%7+1, 6), byte(i))
+	}
+	if n, drawn, ok = term.SurfaceDrawChanges(dst, n); !ok || len(drawn) > undrawnMost || !bytes.Equal(dst.Pix, img.Pix) {
+		t.Errorf("many frames drew %d rectangles, %v", len(drawn), ok)
+	}
+	if _, _, ok = term.SurfaceDrawChanges(image.NewRGBA(image.Rect(0, 0, 3, 3)), n); ok {
+		t.Error("changes drawn into an image of another size")
+	}
+	if _, _, ok = term.SurfaceDrawChanges(dst, 0); ok {
+		t.Error("changes since no frame")
+	}
+	paint(image.Rect(0, 0, 2, 2), 9)
+	term.Draw(image.NewRGBA(image.Rectangle{Max: size})) // another image, as a screenshot does
+	if _, _, ok = term.SurfaceDrawChanges(dst, n); ok {
+		t.Error("changes since a frame older than the last one drawn")
+	}
+	close(stop)
+	surfaceWait(t, "the surface to close", func() bool { return !term.SurfaceShown() })
+	if _, _, ok = term.SurfaceDrawChanges(dst, n); ok {
+		t.Error("changes of a surface that has closed")
+	}
 }

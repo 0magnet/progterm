@@ -35,3 +35,22 @@ func TestBandsKeepUnchanged(t *testing.T) {
 		t.Errorf("after a resize: %d bands at %v", len(b.ops), b.size)
 	}
 }
+
+// TestBandsChangedOnly checks that only bands a changed rectangle touches are looked at.
+func TestBandsChangedOnly(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 8, 12))
+	var b bands
+	var ops op.Ops
+	b.paint(&ops, img, image.Point{}, 4)
+	first := []*byte{&b.pix[0][0], &b.pix[1][0], &b.pix[2][0]}
+	for y := range 12 {
+		img.Set(3, y, color.RGBA{R: 0xff, A: 0xff})
+	}
+	ops.Reset()
+	b.paintChanged(&ops, img, image.Point{}, 4, []image.Rectangle{image.Rect(2, 5, 4, 6)})
+	for i, want := range []bool{false, true, false} {
+		if changed := &b.pix[i][0] != first[i]; changed != want {
+			t.Errorf("band %d replaced = %v, want %v", i, changed, want)
+		}
+	}
+}

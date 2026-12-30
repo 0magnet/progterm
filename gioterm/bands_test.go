@@ -22,7 +22,7 @@ func TestBandsKeepUnchanged(t *testing.T) {
 
 	img.Set(3, 5, color.RGBA{R: 0xff, A: 0xff}) // in the middle band
 	ops.Reset()
-	b.paint(&ops, img, image.Point{}, 4)
+	b.paint(&ops, img, image.Pt(0, 4), 4)
 	for i, want := range []bool{false, true, false} {
 		if changed := &b.pix[i][0] != first[i]; changed != want {
 			t.Errorf("band %d replaced = %v, want %v", i, changed, want)
